@@ -184,7 +184,7 @@ function drawFront(m,when){
       const cnt=Math.min(76,h*0.36,w*0.48),by=y+h*0.6+cnt*0.36;
       g.font=`800 ${cnt}px Archivo, sans-serif`;g.fillStyle=cls==='e'?'#ff4d6a':cls==='l'?'#ffc266':'#f2f3f5';
       const qt=r.q==null?'–':String(r.q);g.fillText(qt,cx,by);
-      if(r.lc!=null){const mw=g.measureText(qt).width;const ss=Math.max(17,cnt*0.42);g.font=`700 ${ss}px Archivo, sans-serif`;g.fillStyle='#8d929c';g.textAlign='left';const sw=g.measureText(String(r.lc)).width;let sx=cx+mw/2+5;if(sx+sw>x0+w-2)sx=x0+w-2-sw;g.fillText(String(r.lc),sx,by);g.textAlign='center'}
+      if(r.lc!=null){const ss=Math.max(21,cnt*0.4);g.font=`700 ${ss}px Archivo, sans-serif`;g.fillStyle='#a9aeb7';g.textAlign='right';g.fillText(String(r.lc),x0+3+w-9,y+h-9);g.textAlign='center'}
       const fs=Math.max(17,Math.min(24,w/5.2));g.font=`700 ${fs}px Archivo, sans-serif`;g.fillStyle='#c4c8d0';
       const lines=wrap(g,short(r.p),w-12,Math.max(1,Math.floor((h*0.6-cnt*0.4-8)/(fs*1.12))));
       lines.forEach((l,i)=>g.fillText(l,cx,y+fs+6+i*fs*1.12));
