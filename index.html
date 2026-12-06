@@ -63,27 +63,78 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.outputEncoding=THREE.sRGBEncoding;
 stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x0d0f14);
-scene.fog=new THREE.Fog(0x0d0f14,6,14);
+const world={};
 const camera=new THREE.PerspectiveCamera(70,1,0.05,50);
 camera.position.set(0,1.6,0);
 camera.rotation.order='YXZ';
-scene.add(new THREE.HemisphereLight(0xffffff,0x202430,0.9));
 const key=new THREE.PointLight(0xffffff,0.8,10);key.position.set(0,3,0);scene.add(key);
 
-/* floor: dark disc with a lit ring under the machines */
+/* world: Costa Rica beach at sunset */
+scene.background=new THREE.Color(0xffa45c);
+scene.fog=new THREE.Fog(0xffb27a,18,60);
 {
-  const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d');
-  const grd=g.createRadialGradient(512,512,40,512,512,512);
-  grd.addColorStop(0,'#1d2130');grd.addColorStop(.62,'#151822');grd.addColorStop(1,'#0d0f14');
-  g.fillStyle=grd;g.fillRect(0,0,1024,1024);
-  g.strokeStyle='#e4002b';g.lineWidth=6;g.globalAlpha=.55;
-  g.beginPath();g.arc(512,512,512*RADIUS/8*0.84,0,Math.PI*2);g.stroke();
-  g.globalAlpha=1;g.fillStyle='#f2f3f5';g.font='800 44px Archivo, sans-serif';g.textAlign='center';
-  g.fillText('TQV',512,500);g.font='500 22px Archivo, sans-serif';g.fillStyle='#a3a7b0';g.fillText('Trusted Quality Vending',512,536);
-  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
-  const floor=new THREE.Mesh(new THREE.CircleGeometry(8,96),new THREE.MeshBasicMaterial({map:t}));
-  floor.rotation.x=-Math.PI/2;scene.add(floor);
+  const mk=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t};
+  /* sky dome */
+  const skyT=mk(8,512,g=>{const gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#14295c');gr.addColorStop(.32,'#3d4f9a');gr.addColorStop(.46,'#c25b8a');gr.addColorStop(.5,'#ff8a4c');gr.addColorStop(.53,'#ffc070');gr.addColorStop(1,'#ffc070');g.fillStyle=gr;g.fillRect(0,0,8,512)});
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(80,32,24),new THREE.MeshBasicMaterial({map:skyT,side:THREE.BackSide,fog:false})));
+  /* sun low over the water, behind the first machine's back */
+  const sun=new THREE.Mesh(new THREE.CircleGeometry(5,48),new THREE.MeshBasicMaterial({color:0xffe08a,fog:false}));
+  sun.position.set(0,4,70);sun.lookAt(0,1.6,0);scene.add(sun);
+  const glow=new THREE.Mesh(new THREE.CircleGeometry(11,48),new THREE.MeshBasicMaterial({color:0xffb45a,transparent:true,opacity:.35,fog:false}));
+  glow.position.set(0,4,70.5);glow.lookAt(0,1.6,0);scene.add(glow);
+  /* ocean */
+  const seaT=mk(512,512,g=>{g.fillStyle='#1d6f8a';g.fillRect(0,0,512,512);let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<900;i++){g.fillStyle=r()<.5?'rgba(255,190,120,.35)':'rgba(140,220,230,.25)';g.fillRect(r()*512,r()*512,6+r()*22,2)}});
+  seaT.wrapS=seaT.wrapT=THREE.RepeatWrapping;seaT.repeat.set(14,14);
+  const sea=new THREE.Mesh(new THREE.CircleGeometry(78,64),new THREE.MeshBasicMaterial({map:seaT}));
+  sea.rotation.x=-Math.PI/2;sea.position.y=-0.06;scene.add(sea);
+  world.sea=seaT;
+  /* sand island with TQV in the middle and a turquoise ring */
+  const sandT=mk(1024,1024,g=>{
+    const gr=g.createRadialGradient(512,512,50,512,512,512);gr.addColorStop(0,'#f0d6a6');gr.addColorStop(.8,'#e2bd85');gr.addColorStop(.93,'#cfa56c');gr.addColorStop(1,'#7fc9c2');
+    g.fillStyle=gr;g.fillRect(0,0,1024,1024);
+    let s=3;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5000;i++){g.fillStyle=r()<.5?'rgba(120,80,40,.12)':'rgba(255,255,255,.18)';g.fillRect(r()*1024,r()*1024,2,2)}
+    g.strokeStyle='#2bb3a6';g.lineWidth=8;g.beginPath();g.arc(512,512,512*RADIUS/10*0.86,0,Math.PI*2);g.stroke();
+    g.fillStyle='#7a4a1f';g.textAlign='center';g.font='800 60px Archivo, sans-serif';g.fillText('TQV',512,505);
+    g.font='600 24px Archivo, sans-serif';g.fillText('Pura vida',512,545);
+  });
+  const sand=new THREE.Mesh(new THREE.CircleGeometry(10,96),new THREE.MeshLambertMaterial({map:sandT}));
+  sand.rotation.x=-Math.PI/2;scene.add(sand);
+  /* lights */
+  scene.add(new THREE.HemisphereLight(0xffd2a0,0x6b4a2a,0.75));
+  const sunL=new THREE.DirectionalLight(0xffb070,0.9);sunL.position.set(0,6,40);scene.add(sunL);
+  /* jungle hills and a volcano on the land side */
+  const jungle=[0x1f5a32,0x2b7040,0x184a2a];
+  for(let i=0;i<14;i++){
+    const a=Math.PI*0.35+i/13*Math.PI*1.3,d=34+(i%3)*6;
+    const h=new THREE.Mesh(new THREE.SphereGeometry(7+(i*37%5),20,12),new THREE.MeshLambertMaterial({color:jungle[i%3]}));
+    h.scale.set(1.6,0.7,1);h.position.set(Math.sin(a)*d,-1.5,Math.cos(a)*d);scene.add(h);
+  }
+  const vol=new THREE.Mesh(new THREE.ConeGeometry(16,20,32,1,true),new THREE.MeshLambertMaterial({color:0x3e4b45}));
+  vol.position.set(-6,8,-58);scene.add(vol);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(4,16,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7}));
+  cap.scale.set(2,.6,1);cap.position.set(-5,19,-57);scene.add(cap);
+  /* palm trees between the machines */
+  const trunkM=new THREE.MeshLambertMaterial({color:0x8a6239});
+  const leafM=new THREE.MeshLambertMaterial({color:0x2f8a3e,side:THREE.DoubleSide});
+  const leafG=new THREE.PlaneGeometry(0.42,2.2);leafG.translate(0,1.1,0);
+  const palm=(x,z,h,lean)=>{
+    const p=new THREE.Group();let y=0,ox=0;const seg=8;
+    for(let i=0;i<seg;i++){const t=new THREE.Mesh(new THREE.CylinderGeometry(.11-i*.006,.13-i*.006,h/seg,8),trunkM);ox=lean*(i/seg)**2;t.position.set(ox,y+h/seg/2,0);t.rotation.z=-lean*0.25*(i/seg);p.add(t);y+=h/seg}
+    for(let k=0;k<8;k++){const l=new THREE.Mesh(leafG,leafM);l.position.set(ox,y,0);l.rotation.order='YXZ';l.rotation.y=k/8*Math.PI*2;l.rotation.x=1.2+(k%2)*0.25;p.add(l)}
+    const coco=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),trunkM);coco.position.set(ox,y-.12,.1);p.add(coco);
+    p.position.set(x,0,z);p.rotation.y=Math.atan2(x,z);scene.add(p);
+  };
+  for(let i=0;i<10;i++){const a=(i+.5)/10*Math.PI*2,d=4.6+(i%3)*0.9;palm(Math.sin(a)*d,Math.cos(a)*d,3.4+(i%4)*0.5,0.7+(i%3)*0.25)}
+  for(let i=0;i<9;i++){const a=i/9*Math.PI*2+0.3,d=8.2;palm(Math.sin(a)*d,Math.cos(a)*d,4.2+(i%3)*0.6,0.9)}
+  /* tiki torches with flickering flames */
+  const poleM=new THREE.MeshLambertMaterial({color:0x5a3a1c});
+  world.flames=[];
+  for(let i=0;i<5;i++){
+    const a=(i+.5)/5*Math.PI*2+.3,d=3.6;
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.03,.04,1.6,6),poleM);pole.position.set(Math.sin(a)*d,.8,Math.cos(a)*d);scene.add(pole);
+    const f=new THREE.Mesh(new THREE.ConeGeometry(.07,.25,8),new THREE.MeshBasicMaterial({color:0xffa030}));f.position.set(Math.sin(a)*d,1.72,Math.cos(a)*d);scene.add(f);world.flames.push(f);
+    const pl=new THREE.PointLight(0xff9040,0.5,3);pl.position.copy(f.position);scene.add(pl);
+  }
 }
 
 const ring=new THREE.Group();scene.add(ring);
@@ -224,7 +275,7 @@ applyLook();
 
 const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.fov=w<h?85:70;camera.updateProjectionMatrix()};
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
-renderer.setAnimationLoop(()=>renderer.render(scene,camera));
+renderer.setAnimationLoop(t=>{if(world.sea)world.sea.offset.set(t*0.00002,t*0.00001);if(world.flames)world.flames.forEach((f,i)=>{const s=1+Math.sin(t*0.012+i*2)*0.12+Math.sin(t*0.031+i)*0.08;f.scale.set(1,s,1)});renderer.render(scene,camera)});
 
 /* ---------- WebXR ---------- */
 renderer.xr.enabled=true;
